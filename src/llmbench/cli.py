@@ -1,0 +1,125 @@
+"""Command line: ``llmbench check``, ``llmbench run``, ``llmbench report``."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+from pathlib import Path
+
+import httpx
+
+from llmbench.config import Target, load_targets
+from llmbench.prompts import default_prompts
+from llmbench.report import load_runs, render
+from llmbench.runner import BenchParams, build_run_file, now_utc, run_target, write_run_file
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def _select(targets: list[Target], names: list[str] | None) -> list[Target]:
+    if not names:
+        return targets
+    by_name = {t.name: t for t in targets}
+    missing = [n for n in names if n not in by_name]
+    if missing:
+        raise SystemExit(f"unknown target(s): {', '.join(missing)}; known: {', '.join(by_name)}")
+    return [by_name[n] for n in names]
+
+
+def _int_list(s: str) -> list[int]:
+    try:
+        vals = [int(x) for x in s.split(",") if x.strip()]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected comma-separated integers, got {s!r}")
+    if not vals or any(v < 1 for v in vals):
+        raise argparse.ArgumentTypeError("concurrency levels must be positive integers")
+    return vals
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    targets = _select(load_targets(args.targets), args.target)
+    bad = 0
+    for t in targets:
+        try:
+            r = httpx.get(f"{t.base_url.rstrip('/')}/models", headers=t.headers(), timeout=5)
+            ids = [m.get("id") for m in r.json().get("data", [])] if r.status_code == 200 else []
+            status = "ok" if r.status_code == 200 else f"HTTP {r.status_code}"
+            listed = ("listed" if t.model in ids
+                      else f"not listed (server has: {', '.join(map(str, ids[:5])) or 'none'})")
+            print(f"{t.name}: {status}, model {t.model!r} {listed}")
+            if r.status_code != 200:
+                bad += 1
+        except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+            bad += 1
+            print(f"{t.name}: unreachable ({exc})")
+    return 1 if bad else 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    targets = _select(load_targets(args.targets), args.target)
+    params = BenchParams(
+        concurrency=args.concurrency,
+        requests_min=args.requests_min,
+        requests_per_slot=args.requests_per_slot,
+        max_tokens=args.max_tokens,
+        warmup=args.warmup,
+    )
+    prompts = default_prompts()
+    for t in targets:
+        started = now_utc()
+        body = asyncio.run(run_target(t, prompts, params))
+        run = build_run_file(t, prompts, params, body, started, REPO)
+        path = write_run_file(run, Path(args.out))
+        print(f"[{t.name}] written {path}")
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    paths = [Path(p) for p in args.runs]
+    missing = [p for p in paths if not p.exists()]
+    if missing:
+        raise SystemExit(f"not found: {', '.join(map(str, missing))}")
+    text = render(load_runs(paths))
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"written {args.out}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="llmbench", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def add_targets(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--targets", default="targets.toml", help="targets file (default: targets.toml)")
+        p.add_argument("--target", action="append", help="only this target (repeatable)")
+
+    p = sub.add_parser("check", help="check that each target answers and serves its model")
+    add_targets(p)
+    p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("run", help="measure the targets and write one run file each")
+    add_targets(p)
+    p.add_argument("--concurrency", type=_int_list, default=[1, 8, 32])
+    p.add_argument("--requests-min", type=int, default=16, help="requests per level, at least")
+    p.add_argument("--requests-per-slot", type=int, default=4,
+                   help="requests per level = max(min, this x concurrency)")
+    p.add_argument("--max-tokens", type=int, default=256)
+    p.add_argument("--warmup", type=int, default=2)
+    p.add_argument("--out", default="results/raw")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("report", help="Markdown table from run files")
+    p.add_argument("runs", nargs="+")
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_report)
+
+    args = ap.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
