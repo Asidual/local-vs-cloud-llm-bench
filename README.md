@@ -2,7 +2,32 @@
 
 When does running a model yourself beat calling an API? This repository holds a reproducible benchmark that answers the question with numbers, rather than opinions.
 
-> **Status: phase 1 in progress (December 2026).** The measuring tool is built and tested (`llmbench`); no results yet. Next: the first local runs on llama.cpp and Ollama.
+> **Status: phase 1 measured (20 December 2026).** First local results below; one run per configuration, so small differences are not yet meaningful. Next: repeat runs, then phase 2 (quality after quantization).
+
+## Phase 1 results
+
+Llama 3.1 8B Instruct, RTX A3000 Laptop 12 GB (driver 596.72), on mains power; llama.cpp b13548 (CUDA 13.5), Ollama 0.40.23 on the same Q4_K_M file; 256 output tokens at most, temperature 0. Full table, including p95: [`results/phase1.md`](results/phase1.md); run files with every token's timestamp: [`results/published/phase1/`](results/published/phase1/).
+
+| Setup | Concurrency | TTFT p50 | Per-user tok/s | Total tok/s | Peak VRAM |
+|---|---|---|---|---|---|
+| llama.cpp Q4_K_M | 1 | 45 ms | 58 | 56 | 9.0 GiB |
+| llama.cpp Q4_K_M | 8 | 171 ms | 26 | 155 | 9.0 GiB |
+| llama.cpp Q4_K_M | 32 | 260 ms | 14 | 320 | 9.0 GiB |
+| llama.cpp Q8_0 | 1 | 56 ms | 36 | 36 | 9.9 GiB |
+| llama.cpp Q8_0 | 8 | 191 ms | 18 | 115 | 9.9 GiB |
+| llama.cpp Q8_0 | 16 | 208 ms | 20 | 198 | 9.9 GiB |
+| Ollama Q4_K_M | 1 | 52 ms | 58 | 51 | 9.0 GiB |
+| Ollama Q4_K_M | 8 | 159 ms | 28 | 175 | 9.0 GiB |
+| Ollama Q4_K_M | 32 | 214 ms | 15 | 295 | 9.0 GiB |
+
+What the numbers say so far:
+
+- **One user:** Q4_K_M decodes at ~58 tokens/s on either runtime; Q8_0 at ~36 (−37 %), as expected for a memory-bound decode with ~1.7× the weights.
+- **Many users:** batching multiplies total throughput (Q4: 56 → 320 tok/s from 1 to 32 users, ×5.7) while each user's speed falls to a quarter. At 32 users each still gets ~14 tok/s, faster than reading speed.
+- **llama.cpp vs Ollama** on the same file: within ~15 % at every level, in both directions (Ollama ahead at 8 users, llama.cpp at 32); one run each is not enough to call a winner.
+- **Tails:** Ollama's TTFT p95 at 32 users is 9.0 s against 1.4 s for llama.cpp, and 1.7 s at one user; not yet explained (scheduling or a slow first request), to check with repeat runs before reading anything into it.
+- **Peak VRAM** is the whole card, weights plus the KV cache allocated at start, so it does not grow with concurrency.
+- **Caveat:** Q8_0 ran with 16 slots (VRAM), and its per-user speed at 16 (20 tok/s) above the one at 8 (18) is within run-to-run noise until repeats show otherwise.
 
 ## What will be compared
 
@@ -14,7 +39,7 @@ All setups serve Llama 3.1 8B Instruct (or the closest hosted equivalent), and l
 
 ## Phases
 
-1. **Local latency and throughput** (in progress): llama.cpp Q4_K_M and Q8_0, Ollama Q4_K_M, at concurrency 1, 8 and 32.
+1. **Local latency and throughput** (first runs done, repeats next): llama.cpp Q4_K_M and Q8_0, Ollama Q4_K_M, at concurrency 1, 8 and 32 (16 for Q8_0).
 2. **Quality after quantization:** the same evaluation set on every quantization.
 3. **Cloud:** vLLM and SGLang on a rented GPU, hosted APIs, cost per 1M tokens; results table, charts and decision guide.
 
@@ -75,7 +100,7 @@ The Modelfile sets no chat template: recent Ollama versions read it from the GGU
 Table of all runs:
 
 ```powershell
-uv run llmbench report (Get-ChildItem results\raw\*.json) --out results\phase1.md
+uv run llmbench report (Get-ChildItem results\raw\*.json | ForEach-Object FullName) --out results\phase1.md
 ```
 
 Close other GPU programs (browsers with hardware acceleration, games) before a run, and keep the laptop on mains power: both change the numbers.
