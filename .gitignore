@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.env
+
+# Model weights and runtime binaries are downloaded, never committed
+models/
+bin/
+*.gguf
+
+# Raw run files stay local; copy the ones worth publishing to results/published/
+results/raw/
+
+# Downloaded archives
+downloads/
+*.stackdump
+
+# Local copy of targets.example.toml
+targets.toml

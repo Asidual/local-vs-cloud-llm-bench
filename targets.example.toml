@@ -1,0 +1,43 @@
+# Copy to targets.toml. It holds no secrets: hosted APIs name an environment variable.
+#
+# Phase 1: one model, Llama 3.1 8B Instruct, the same GGUF file for llama.cpp and Ollama, so
+# the runtimes are compared on identical weights. See README "Phase 1: run it" for the
+# download and start commands. server_cmd and notes are copied into every run file.
+#
+# Context budget: llama-server splits -c across --parallel slots. The longest prompt is
+# ~1,000 tokens + 256 output, so 32 slots x 2,048 = 65,536. KV cache in q8_0 (needs flash
+# attention) keeps it near 4.5 GiB for this model, which fits next to Q4_K_M in 12 GB.
+
+[[target]]
+name = "llamacpp-q4km"
+runtime = "llama.cpp"
+quant = "Q4_K_M"
+base_url = "http://127.0.0.1:8080/v1"
+model = "llama-3.1-8b-instruct-q4km"
+server_cmd = "llama-server -m models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 -fa on -ctk q8_0 -ctv q8_0 --port 8080"
+
+[[target]]
+name = "llamacpp-q8"
+runtime = "llama.cpp"
+quant = "Q8_0"
+base_url = "http://127.0.0.1:8080/v1"
+model = "llama-3.1-8b-instruct-q8"
+server_cmd = "llama-server -m models/Meta-Llama-3.1-8B-Instruct-Q8_0.gguf --alias llama-3.1-8b-instruct-q8 -ngl 99 -c 32768 --parallel 16 -fa on -ctk q8_0 -ctv q8_0 --port 8080"
+notes = "Q8_0 weights (~8 GiB) leave room for 16 slots only: run with --concurrency 1,8,16."
+
+[[target]]
+name = "ollama-q4km"
+runtime = "ollama"
+quant = "Q4_K_M"
+base_url = "http://127.0.0.1:11435/v1"
+model = "llama31-8b-q4km-bench"
+server_cmd = "OLLAMA_HOST=127.0.0.1:11435 OLLAMA_NUM_PARALLEL=32 OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve"
+notes = "A second Ollama server on port 11435, so the tray app on 11434 keeps running with its own settings. Model created from the same GGUF: ollama create llama31-8b-q4km-bench -f models/Modelfile.q4km"
+
+# Hosted APIs come in phase 3. The key is read from the environment, never written here:
+# [[target]]
+# name = "groq-llama31-8b"
+# runtime = "api"
+# base_url = "https://api.groq.com/openai/v1"
+# model = "llama-3.1-8b-instant"
+# api_key_env = "GROQ_API_KEY"
