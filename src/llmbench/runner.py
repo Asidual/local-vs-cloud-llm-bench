@@ -40,6 +40,7 @@ class BenchParams:
     seed: int | None = 0
     warmup: int = 2
     timeout_s: float = 600.0
+    repeats: int = 1
 
     def requests_for(self, c: int) -> int:
         return max(self.requests_min, self.requests_per_slot * c)
@@ -76,6 +77,14 @@ async def run_level(
     return [r for r in results if r is not None], wall
 
 
+def energy_per_token(summary: dict[str, Any]) -> float | None:
+    """GPU joules per output token over a level; None without power readings or tokens."""
+    energy, tokens = summary.get("gpu_energy_j"), summary.get("output_tokens")
+    if energy is None or not tokens:
+        return None
+    return round(energy / tokens, 4)
+
+
 async def run_target(
     target: Target,
     prompts: list[dict],
@@ -103,6 +112,7 @@ async def run_target(
             with sampler_factory() as sampler:
                 results, wall = await run_level(client, target, prompts, c, n, params)
             summary = summarize(results, c, wall) | sampler.result()
+            summary["gpu_j_per_output_token"] = energy_per_token(summary)
             log(
                 f"[{target.name}] c={c}: TTFT p50 {summary['ttft_ms']['p50']} ms, "
                 f"TPOT p50 {summary['tpot_ms']['p50']} ms, "
@@ -170,11 +180,13 @@ def host_info() -> dict[str, Any]:
 
 
 def build_run_file(target: Target, prompts: list[dict], params: BenchParams,
-                   body: dict[str, Any], started_at: datetime, repo: Path) -> dict[str, Any]:
+                   body: dict[str, Any], started_at: datetime, repo: Path,
+                   repeat: int = 1) -> dict[str, Any]:
+    suffix = f"_r{repeat}" if params.repeats > 1 else ""
     return {
         "schema": 1,
         "llmbench_version": __version__,
-        "run_id": f"{started_at:%Y%m%dT%H%M%SZ}_{target.name}",
+        "run_id": f"{started_at:%Y%m%dT%H%M%SZ}_{target.name}{suffix}",
         "started_at": started_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git": _git_state(repo),
         "host": host_info(),
@@ -188,6 +200,8 @@ def build_run_file(target: Target, prompts: list[dict], params: BenchParams,
             "warmup": params.warmup,
             "prompt_count": len(prompts),
             "prompt_set_sha256": prompt_set_sha256(prompts),
+            "repeat": repeat,
+            "repeats": params.repeats,
         },
         **body,
     }

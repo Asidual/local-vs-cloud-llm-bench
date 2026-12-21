@@ -1,4 +1,4 @@
-"""Command line: ``llmbench fetch``, ``check``, ``run``, ``report``."""
+"""Command line: ``llmbench fetch``, ``check``, ``run``, ``report``, ``capacity``."""
 
 from __future__ import annotations
 
@@ -10,12 +10,14 @@ from pathlib import Path
 import httpx
 
 from llmbench.assets import check, fetch, load_manifest
+from llmbench.capacity import load_slo, render_capacity
 from llmbench.config import Target, load_targets
 from llmbench.prompts import default_prompts
 from llmbench.report import load_runs, render
 from llmbench.runner import BenchParams, build_run_file, now_utc, run_target, write_run_file
 
 REPO = Path(__file__).resolve().parents[2]
+DEFAULT_SWEEP = [1, 2, 4, 8, 12, 16, 24, 32]
 
 
 def _select(targets: list[Target], names: list[str] | None) -> list[Target]:
@@ -65,28 +67,46 @@ def cmd_run(args: argparse.Namespace) -> int:
         requests_per_slot=args.requests_per_slot,
         max_tokens=args.max_tokens,
         warmup=args.warmup,
+        repeats=args.repeats,
     )
     prompts = default_prompts()
     for t in targets:
-        started = now_utc()
-        body = asyncio.run(run_target(t, prompts, params))
-        run = build_run_file(t, prompts, params, body, started, REPO)
-        path = write_run_file(run, Path(args.out))
-        print(f"[{t.name}] written {path}")
+        # Repeat-major: the whole sweep, then the whole sweep again, so slow drift
+        # (thermals) spreads over every level instead of landing on the last one.
+        for r in range(1, params.repeats + 1):
+            if params.repeats > 1:
+                print(f"[{t.name}] repeat {r} of {params.repeats}")
+            started = now_utc()
+            body = asyncio.run(run_target(t, prompts, params))
+            run = build_run_file(t, prompts, params, body, started, REPO, repeat=r)
+            path = write_run_file(run, Path(args.out))
+            print(f"[{t.name}] written {path}")
     return 0
 
 
-def cmd_report(args: argparse.Namespace) -> int:
-    paths = [Path(p) for p in args.runs]
+def _load(run_paths: list[str]) -> list[dict]:
+    paths = [Path(p) for p in run_paths]
     missing = [p for p in paths if not p.exists()]
     if missing:
         raise SystemExit(f"not found: {', '.join(map(str, missing))}")
-    text = render(load_runs(paths))
-    if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
-        print(f"written {args.out}")
+    return load_runs(paths)
+
+
+def _emit(text: str, out: str | None) -> None:
+    if out:
+        Path(out).write_text(text, encoding="utf-8")
+        print(f"written {out}")
     else:
         sys.stdout.write(text)
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    _emit(render(_load(args.runs)), args.out)
+    return 0
+
+
+def cmd_capacity(args: argparse.Namespace) -> int:
+    _emit(render_capacity(_load(args.runs), load_slo(Path(args.slo))), args.out)
     return 0
 
 
@@ -123,12 +143,14 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("run", help="measure the targets and write one run file each")
     add_targets(p)
-    p.add_argument("--concurrency", type=_int_list, default=[1, 8, 32])
+    p.add_argument("--concurrency", type=_int_list, default=DEFAULT_SWEEP,
+                   help="comma-separated levels (default: %(default)s)")
     p.add_argument("--requests-min", type=int, default=16, help="requests per level, at least")
     p.add_argument("--requests-per-slot", type=int, default=4,
                    help="requests per level = max(min, this x concurrency)")
     p.add_argument("--max-tokens", type=int, default=256)
     p.add_argument("--warmup", type=int, default=2)
+    p.add_argument("--repeats", type=int, default=1, help="run the whole sweep this many times")
     p.add_argument("--out", default="results/raw")
     p.set_defaults(func=cmd_run)
 
@@ -142,6 +164,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("runs", nargs="+")
     p.add_argument("--out")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("capacity", help="pass / fail per level against the SLO, capacity per setup")
+    p.add_argument("runs", nargs="+")
+    p.add_argument("--slo", default=str(REPO / "slo.toml"))
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_capacity)
 
     args = ap.parse_args(argv)
     return args.func(args)

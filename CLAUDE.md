@@ -52,15 +52,17 @@ uv run llmbench fetch --check             # are the assets on disk the pinned on
 uv run llmbench fetch [--only NAME]       # download assets (ask the author first)
 Copy-Item targets.example.toml targets.toml   # local copy, git-ignored
 uv run llmbench check --target NAME       # is the server up and serving the model?
-uv run llmbench run --target NAME [--concurrency 1,8,32] [--max-tokens 256] [--out results/raw]
+uv run llmbench run --target NAME [--repeats 3] [--concurrency 1,2,4,8,12,16,24,32] [--max-tokens 256] [--out results/raw]
 uv run llmbench report (Get-ChildItem results\raw\*.json | ForEach-Object FullName) [--out table.md]
+uv run llmbench capacity (Get-ChildItem results\raw\*.json | ForEach-Object FullName) [--slo slo.toml] [--out capacity.md]
 ```
 
 Starting the servers (exact commands per target in `targets.example.toml`, background in `docs/SETUP.md`): `bin\llama-server.exe ... --port 8080` for llama.cpp; a second Ollama on port 11435 (`$env:OLLAMA_HOST="127.0.0.1:11435"`, then `ollama serve`) for Ollama.
 
 ## Layout
 
-- `src/llmbench/`: `client.py` (streaming OpenAI-compatible client), `metrics.py` (per-request record, percentiles, level summary), `runner.py` (closed-loop levels, run file), `prompts.py` (fixed prompt set), `gpu.py` (nvidia-smi sampling), `report.py` (tables and comparability warnings), `assets.py` (manifest downloads), `config.py` (targets file), `cli.py`.
+- `src/llmbench/`: `client.py` (streaming OpenAI-compatible client), `metrics.py` (per-request record, percentiles, level summary), `runner.py` (closed-loop levels, run file), `prompts.py` (fixed prompt set), `gpu.py` (nvidia-smi sampling: memory, power, clocks, temperature), `report.py` (tables, repeats grouped, comparability warnings), `capacity.py` (pass / fail against `slo.toml`, capacity per setup), `assets.py` (manifest downloads), `config.py` (targets file), `cli.py`.
+- `slo.toml` (committed): the chat SLO used by `llmbench capacity`.
 - `tests/`: pytest, no network, no GPU (HTTP mocked).
 - `models/manifest.toml` (committed), `models/*` and `bin/` (downloaded, ignored), `downloads/` (archives and logs, ignored).
 - `results/raw/` (ignored), `results/<yyyy-mm>-<milestone>-<machine>/` (published: `report.md`, `table.md`, `runs/`).
