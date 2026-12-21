@@ -1,4 +1,4 @@
-"""Command line: ``llmbench check``, ``llmbench run``, ``llmbench report``."""
+"""Command line: ``llmbench fetch``, ``check``, ``run``, ``report``."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from pathlib import Path
 
 import httpx
 
+from llmbench.assets import check, fetch, load_manifest
 from llmbench.config import Target, load_targets
 from llmbench.prompts import default_prompts
 from llmbench.report import load_runs, render
@@ -89,6 +90,25 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fetch(args: argparse.Namespace) -> int:
+    assets = load_manifest(Path(args.manifest))
+    if args.only:
+        known = {a.name for a in assets}
+        missing = [n for n in args.only if n not in known]
+        if missing:
+            raise SystemExit(f"unknown asset(s): {', '.join(missing)}; known: {', '.join(sorted(known))}")
+        assets = [a for a in assets if a.name in args.only]
+    bad = 0
+    for a in assets:
+        if args.check:
+            state = check(a, REPO)
+            bad += state != "ok"
+            print(f"{a.name}: {state} ({a.stored_path(REPO).relative_to(REPO)})")
+        else:
+            print(f"{a.name}: {fetch(a, REPO)}")
+    return 1 if bad else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="llmbench", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -111,6 +131,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--warmup", type=int, default=2)
     p.add_argument("--out", default="results/raw")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("fetch", help="download the assets of models/manifest.toml, sha256-checked")
+    p.add_argument("--manifest", default=str(REPO / "models" / "manifest.toml"))
+    p.add_argument("--only", action="append", help="only this asset (repeatable)")
+    p.add_argument("--check", action="store_true", help="verify the files on disk, download nothing")
+    p.set_defaults(func=cmd_fetch)
 
     p = sub.add_parser("report", help="Markdown table from run files")
     p.add_argument("runs", nargs="+")

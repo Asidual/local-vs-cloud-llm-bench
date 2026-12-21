@@ -1,0 +1,42 @@
+# Every downloaded asset of the benchmark: source pinned to a tag or commit, size, sha256,
+# licence, destination. Fetch with `uv run llmbench fetch [--only NAME]`; verify what is on
+# disk with `uv run llmbench fetch --check`. Human-readable list: docs/ASSETS.md.
+# Add an entry only after the author's OK (file name, source, size).
+
+[[asset]]
+name = "llama-cpp-cuda-win"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13548/llama-b13548-bin-win-cuda-13.5-x64.zip"
+size = 240170431
+sha256 = "0bc52f4991ce136b0b35517f44e89a2bc26b4b6c8d5af49a5cd268502d5a5da2"
+licence = "MIT"
+dest = "bin"
+unzip = true
+notes = "llama.cpp b13548, Windows x64, CUDA 13.5 backend (llama-server.exe and friends)"
+
+[[asset]]
+name = "cudart-win"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13548/cudart-llama-bin-win-cuda-13.5-x64.zip"
+size = 426314199
+sha256 = "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"
+licence = "NVIDIA CUDA Toolkit EULA (redistributable runtime)"
+dest = "bin"
+unzip = true
+notes = "CUDA 13.5 runtime DLLs shipped with the llama.cpp b13548 release"
+
+[[asset]]
+name = "llama-3.1-8b-instruct-q4_k_m"
+url = "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/bf5b95e96dac0462e2a09145ec66cae9a3f12067/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"
+size = 4920739232
+sha256 = "7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c"
+licence = "Llama 3.1 Community License"
+dest = "models"
+notes = "GGUF by bartowski, repo commit bf5b95e"
+
+[[asset]]
+name = "llama-3.1-8b-instruct-q8_0"
+url = "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/bf5b95e96dac0462e2a09145ec66cae9a3f12067/Meta-Llama-3.1-8B-Instruct-Q8_0.gguf"
+size = 8540775840
+sha256 = "9da71c45c90a821809821244d4971e5e5dfad7eb091f0b8ff0546392393b6283"
+licence = "Llama 3.1 Community License"
+dest = "models"
+notes = "GGUF by bartowski, repo commit bf5b95e"
