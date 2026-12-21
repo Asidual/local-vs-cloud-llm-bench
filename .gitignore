@@ -5,11 +5,12 @@ __pycache__/
 .env
 
 # Model weights and runtime binaries are downloaded, never committed
-models/
+models/*
+!models/manifest.toml
 bin/
 *.gguf
 
-# Raw run files stay local; copy the ones worth publishing to results/published/
+# Raw run files stay local; runs behind published numbers go to results/<milestone>/runs/
 results/raw/
 
 # Downloaded archives

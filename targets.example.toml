@@ -1,8 +1,8 @@
 # Copy to targets.toml. It holds no secrets: hosted APIs name an environment variable.
 #
-# Phase 1: one model, Llama 3.1 8B Instruct, the same GGUF file for llama.cpp and Ollama, so
-# the runtimes are compared on identical weights. See README "Phase 1: run it" for the
-# download and start commands. server_cmd and notes are copied into every run file.
+# M1 (laptop): one model, Llama 3.1 8B Instruct, the same GGUF file for llama.cpp and Ollama,
+# so the runtimes are compared on identical weights. Download and start commands are in
+# docs/SETUP.md. server_cmd and notes are copied into every run file.
 #
 # Context budget: llama-server splits -c across --parallel slots. The longest prompt is
 # ~1,000 tokens + 256 output, so 32 slots x 2,048 = 65,536. KV cache in q8_0 (needs flash
@@ -34,7 +34,7 @@ model = "llama31-8b-q4km-bench"
 server_cmd = "OLLAMA_HOST=127.0.0.1:11435 OLLAMA_NUM_PARALLEL=32 OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve"
 notes = "A second Ollama server on port 11435, so the tray app on 11434 keeps running with its own settings. Model created from the same GGUF: ollama create llama31-8b-q4km-bench -f models/Modelfile.q4km"
 
-# Hosted APIs come in phase 3. The key is read from the environment, never written here:
+# Hosted APIs come in M3. The key is read from the environment, never written here:
 # [[target]]
 # name = "groq-llama31-8b"
 # runtime = "api"
