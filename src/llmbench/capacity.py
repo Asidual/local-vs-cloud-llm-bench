@@ -13,7 +13,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from llmbench.report import group_runs
+from llmbench.report import group_runs, setup_label
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,8 @@ def capacity(runs: list[dict[str, Any]], slo: Slo) -> list[dict[str, Any]]:
             if passes and not failed:
                 cap = c
             failed = failed or not passes
-        out.append({"target": group[0]["target"], "runs": len(group), "capacity": cap,
+        out.append({"target": group[0]["target"], "label": setup_label(group[0]),
+                    "runs": len(group), "capacity": cap,
                     "levels": levels})
     return out
 
@@ -96,7 +97,7 @@ def render_capacity(runs: list[dict[str, Any]], slo: Slo) -> str:
     parts = [f"**SLO**: {slo.describe()}."]
     for setup in capacity(runs, slo):
         t = setup["target"]
-        parts.append(f"\n**{t['name']}**: capacity {setup['capacity']} "
+        parts.append(f"\n**{setup['label']}**: capacity {setup['capacity']} "
                      f"({t.get('runtime', '')} {t.get('quant', '')}, {setup['runs']} run(s))\n")
         parts.append("| Conc. | Runs | Worst TTFT p95 (ms) | Worst TPOT p50 (ms) | Errors | Verdict |")
         parts.append("|---|---|---|---|---|---|")

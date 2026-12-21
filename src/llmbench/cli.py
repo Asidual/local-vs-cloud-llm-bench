@@ -1,4 +1,4 @@
-"""Command line: ``llmbench fetch``, ``check``, ``run``, ``report``, ``capacity``."""
+"""Command line: ``llmbench fetch``, ``check``, ``run``, ``report``, ``capacity``, ``charts``."""
 
 from __future__ import annotations
 
@@ -11,9 +11,10 @@ import httpx
 
 from llmbench.assets import check, fetch, load_manifest
 from llmbench.capacity import load_slo, render_capacity
+from llmbench.charts import build_charts
 from llmbench.config import Target, load_targets
 from llmbench.prompts import default_prompts
-from llmbench.report import load_runs, render
+from llmbench.report import load_runs, render, render_by_prompt_size
 from llmbench.runner import BenchParams, build_run_file, now_utc, run_target, write_run_file
 
 REPO = Path(__file__).resolve().parents[2]
@@ -68,6 +69,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         max_tokens=args.max_tokens,
         warmup=args.warmup,
         repeats=args.repeats,
+        arrival=args.arrival,
+        ramp_s=args.ramp_s,
     )
     prompts = default_prompts()
     for t in targets:
@@ -101,12 +104,25 @@ def _emit(text: str, out: str | None) -> None:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    _emit(render(_load(args.runs)), args.out)
+    runs = _load(args.runs)
+    text = render(runs)
+    if args.by_prompt_size:
+        text += "\n" + render_by_prompt_size(runs)
+    _emit(text, args.out)
     return 0
 
 
 def cmd_capacity(args: argparse.Namespace) -> int:
     _emit(render_capacity(_load(args.runs), load_slo(Path(args.slo))), args.out)
+    return 0
+
+
+def cmd_charts(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for name, svg in build_charts(_load(args.runs), load_slo(Path(args.slo))).items():
+        (out / name).write_text(svg, encoding="utf-8")
+        print(f"written {out / name}")
     return 0
 
 
@@ -151,6 +167,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-tokens", type=int, default=256)
     p.add_argument("--warmup", type=int, default=2)
     p.add_argument("--repeats", type=int, default=1, help="run the whole sweep this many times")
+    p.add_argument("--arrival", choices=["ramp", "burst"], default="ramp",
+                   help="users start spread over --ramp-s (default) or all at once")
+    p.add_argument("--ramp-s", type=float, default=5.0,
+                   help="seconds over which a level's users start (default: %(default)s)")
     p.add_argument("--out", default="results/raw")
     p.set_defaults(func=cmd_run)
 
@@ -163,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("report", help="Markdown table from run files")
     p.add_argument("runs", nargs="+")
     p.add_argument("--out")
+    p.add_argument("--by-prompt-size", action="store_true",
+                   help="also split TTFT by prompt size (prefill or queueing?)")
     p.set_defaults(func=cmd_report)
 
     p = sub.add_parser("capacity", help="pass / fail per level against the SLO, capacity per setup")
@@ -170,6 +192,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--slo", default=str(REPO / "slo.toml"))
     p.add_argument("--out")
     p.set_defaults(func=cmd_capacity)
+
+    p = sub.add_parser("charts", help="SVG charts against concurrency, with the SLO lines")
+    p.add_argument("runs", nargs="+")
+    p.add_argument("--slo", default=str(REPO / "slo.toml"))
+    p.add_argument("--out", required=True, help="folder for the SVG files")
+    p.set_defaults(func=cmd_charts)
 
     args = ap.parse_args(argv)
     return args.func(args)

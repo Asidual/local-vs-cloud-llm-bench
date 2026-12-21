@@ -23,7 +23,14 @@ def group_key(run: dict[str, Any]) -> tuple:
     return (
         t["name"], t.get("server_cmd", ""), p["prompt_set_sha256"], p["max_tokens"],
         p["temperature"], h.get("cpu"), tuple(g.get("name") for g in h.get("gpus", [])),
+        p.get("arrival"),
     )
+
+
+def setup_label(run: dict[str, Any]) -> str:
+    """The target's name, marked when its users all started at once (the burst case)."""
+    name = run["target"]["name"]
+    return f"{name} (burst)" if run["params"].get("arrival") == "burst" else name
 
 
 def group_runs(runs: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
@@ -74,7 +81,7 @@ def aggregate(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for key, get in METRICS.items():
                 entry[key] = _stat([get(s) for s in sums])
             levels.append(entry)
-        out.append({"target": group[0]["target"], "runs": len(group),
+        out.append({"target": group[0]["target"], "label": setup_label(group[0]), "runs": len(group),
                     "run_ids": [r["run_id"] for r in group], "levels": levels})
     return out
 
@@ -105,7 +112,7 @@ def table(runs: list[dict[str, Any]]) -> str:
         t = setup["target"]
         for lv in setup["levels"]:
             row = [
-                t["name"], t.get("runtime", ""), t.get("quant", ""), str(lv["concurrency"]),
+                setup["label"], t.get("runtime", ""), t.get("quant", ""), str(lv["concurrency"]),
                 str(lv["n"]),
                 _cell(lv["ttft_p50_ms"]), _cell(lv["ttft_p95_ms"]),
                 _cell(lv["tpot_p50_ms"], 1), _cell(lv["tpot_p95_ms"], 1),
@@ -131,7 +138,7 @@ def warnings(runs: list[dict[str, Any]]) -> list[str]:
     for setup in aggregate(runs):
         for lv in setup["levels"]:
             if lv["n"] < setup["runs"]:
-                out.append(f"{setup['target']['name']} c={lv['concurrency']}: in {lv['n']} of "
+                out.append(f"{setup['label']} c={lv['concurrency']}: in {lv['n']} of "
                            f"{setup['runs']} runs only.")
     for r in runs:
         if r["git"].get("dirty"):
@@ -149,6 +156,59 @@ def warnings(runs: list[dict[str, Any]]) -> list[str]:
                 out.append(f"{r['run_id']} c={s['concurrency']}: median SM clock {med} MHz is "
                            f"{1 - med / top:.0%} below its maximum {top} MHz, likely throttling.")
     return out
+
+
+SIZES = ("short", "medium", "long")
+
+
+def _percentile(values: list[float], q: float) -> float:
+    xs = sorted(values)
+    pos = (len(xs) - 1) * q / 100
+    lo, hi = int(pos), min(int(pos) + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+
+
+def ttft_by_prompt_size(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """TTFT of the successful requests, per setup, level and prompt size (repeats pooled).
+
+    If long prompts alone are slow the tail is prefill; if every size is slow at once, requests
+    are waiting in a queue before the server starts on them.
+    """
+    rows = []
+    for group in group_runs(runs):
+        name = setup_label(group[0])
+        by_key: dict[tuple[int, str], list[dict]] = {}
+        for r in group:
+            for lv in r["levels"]:
+                c = lv["summary"]["concurrency"]
+                for q in lv["requests"]:
+                    if q.get("error") is None and q.get("t_first") is not None:
+                        size = q["prompt_id"].split("-")[0]
+                        by_key.setdefault((c, size), []).append(q)
+        order = {s: i for i, s in enumerate(SIZES)}
+        for (c, size) in sorted(by_key, key=lambda k: (k[0], order.get(k[1], len(SIZES)), k[1])):
+            reqs = by_key[(c, size)]
+            ttfts = [q["t_first"] * 1000 for q in reqs]
+            tokens = [q["prompt_tokens"] for q in reqs if q.get("prompt_tokens") is not None]
+            rows.append({
+                "target": name, "concurrency": c, "size": size, "n": len(reqs),
+                "p50_ms": round(_percentile(ttfts, 50), 1), "p95_ms": round(_percentile(ttfts, 95), 1),
+                "max_ms": round(max(ttfts), 1),
+                "prompt_tokens_mean": round(statistics.fmean(tokens)) if tokens else None,
+            })
+    return rows
+
+
+def render_by_prompt_size(runs: list[dict[str, Any]]) -> str:
+    lines = ["**TTFT by prompt size** (successful requests, repeats pooled)", "",
+             "| Target | Conc. | Prompt size | Prompt tokens (mean) | Requests | TTFT p50 (ms) | "
+             "TTFT p95 (ms) | TTFT max (ms) |",
+             "|---|---|---|---|---|---|---|---|"]
+    for r in ttft_by_prompt_size(runs):
+        tokens = "–" if r["prompt_tokens_mean"] is None else f"{r['prompt_tokens_mean']:,}"
+        lines.append(f"| {r['target']} | {r['concurrency']} | {r['size']} | {tokens} | {r['n']} | "
+                     f"{r['p50_ms']:,.0f} | {r['p95_ms']:,.0f} | {r['max_ms']:,.0f} |")
+    return "\n".join(lines) + "\n"
 
 
 def render(runs: list[dict[str, Any]]) -> str:

@@ -11,9 +11,13 @@ _Last updated: 2026-12-21_
 - M1 T2 GPU power, clocks and temperature: one `nvidia-smi` reading per sample; per level mean and peak power, energy (trapezoid integral), J per output token, SM clock min / median / max, peak temperature; `report` adds J/token and warns when the median clock is more than 15 % below the level's maximum.
 - M1 T3 SLO and capacity: `slo.toml` (draft thresholds), `llmbench capacity` with pass / fail and the failing condition per level, capacity per setup; levels passing above a failing one are flagged and not counted. Default sweep now `1,2,4,8,12,16,24,32`. On the first runs: llama.cpp Q4_K_M 8, Q8_0 16 (highest level measured), Ollama Q4_K_M 0 (TTFT p95 1.7 s at one user).
 
+- M1 T4 charts: `llmbench charts <run files> --out <dir>` writes three hand-built SVGs against concurrency (decode speed per user, TTFT p95, total throughput), median line with a band for the repeats' range, dashed SLO line.
+- M1 T5 Ollama's TTFT tail: `report --by-prompt-size`. Finding (in `results/2026-12-m1-rtx-a3000/report.md`): not prefill, not a reload, but the first wave of a level, where all users start at the same instant; at 32 users Ollama's first 32 requests wait 8.3 s (llama.cpp 1.4 s), every later request is under 1 s on both. Ollama's one-user tail is a single 5.4 s stall.
+
 ## In progress
 
-- M1 (`docs/superpowers/plans/2026-12-20-m1-local-capacity.md`): T4 SVG charts, T5 Ollama's TTFT tail, T6 the runs (3 repeats × the sweep, three setups, about 1.5–2 hours on the laptop) and the M1 report.
+- How users arrive (author's decision, 2026-12-21): main runs start a level's users over a 5 s ramp (`run --arrival ramp --ramp-s 5`, the default) and give the capacity; the burst (`--arrival burst`, all at once) is measured apart and shown in rows labelled "(burst)".
+- M1 T6: the runs (3 repeats × the sweep, three setups, ramp and burst, about 3–4 hours on the laptop) and the M1 report.
 
 ## Next
 
@@ -28,5 +32,5 @@ _Last updated: 2026-12-21_
 
 ## Known issues
 
-- Ollama's TTFT p95 is far above llama.cpp's (9.0 s against 1.4 s at 32 users; 1.7 s against 0.2 s at one user), not yet explained (M1 T5).
+- Ollama's one-user TTFT tail is one 5.4 s stall in one run, cause unknown; the repeats will show whether it recurs.
 - Q8_0's per-user speed is higher at 16 users than at 8 in the single run; probably noise, to confirm with repeats.

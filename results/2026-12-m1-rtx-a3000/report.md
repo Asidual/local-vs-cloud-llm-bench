@@ -32,3 +32,21 @@ Full generated table (TPOT p50 / p95, errors, host): [`table.md`](table.md). Run
 - Batching raises total throughput (Q4_K_M: 56 → 320 tokens/s from 1 to 32 users) while each user's speed falls to a quarter (58 → 14 tokens/s), still above reading speed.
 - Against the draft SLO (TTFT p95 ≤ 1 s, decode p50 ≥ 10 tokens/s, no failures): llama.cpp Q4_K_M passes at 1 and 8 users and fails at 32 on TTFT p95 (1.4 s); Q8_0 passes at every level it ran (up to 16, its slot limit); Ollama fails at 1 user on TTFT p95 (1.7 s), passes at 8 and fails at 32 (9.0 s). The capacity between the tested levels is what M1's sweep (1, 2, 4, 8, 12, 16, 24, 32) and repeats will find.
 - One run per setup: differences of a few per cent, Ollama's TTFT tail and Q8_0's per-user speed rising from 8 to 16 users are not conclusions yet.
+
+## Ollama's TTFT tail (M1 T5)
+
+Split by prompt size (`llmbench report --by-prompt-size`) and by arrival order, from the same run files:
+
+| Setup, users | First wave: median / max TTFT | Later requests: max TTFT |
+|---|---|---|
+| llama.cpp Q4_K_M, 32 | 1.41 / 1.44 s | 0.81 s |
+| Ollama Q4_K_M, 32 | 8.31 / 9.81 s | 0.95 s |
+| llama.cpp Q4_K_M, 8 | 0.25 / 0.26 s | 0.22 s |
+| Ollama Q4_K_M, 8 | 0.19 / 0.20 s | 0.19 s |
+
+- **It is not prefill.** At 32 users the TTFT p95 is the same for short, medium and long prompts (Ollama 8.7 / 9.0 / 9.4 s; llama.cpp 1.42 / 1.42 / 1.43 s).
+- **It is not a model reload.** Ollama's log shows one model load, before the run's warm-up.
+- **It is the first wave.** The closed loop starts all users at the same instant. At 32 users exactly the first 32 of 128 requests are slow; every later request gets its first token within 1 s on both runtimes. With the first wave being 25 % of a level's requests, TTFT p95 measures that burst. Ollama handles the simultaneous start about six times slower than llama.cpp (8.3 s against 1.4 s median), then serves the steady state as well as llama.cpp.
+- **At one user**, Ollama's 1.7 s TTFT p95 is a single request (the 4th of 16, a short prompt) that waited 5.4 s; the other 15 took under 0.5 s. One stall, cause unknown; the repeats will show whether it recurs.
+
+**Consequence for the capacity numbers.** With every user starting at once, the SLO verdict at high concurrency is decided by a burst that a team of people typing does not produce: llama.cpp Q4_K_M fails at 32 users only because of its first wave. Decision (2026-12-21): the M1 runs start a level's users over a 5 s ramp and take the capacity from those; the burst is measured apart and reported in its own rows.

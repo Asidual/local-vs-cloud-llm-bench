@@ -41,9 +41,23 @@ class BenchParams:
     warmup: int = 2
     timeout_s: float = 600.0
     repeats: int = 1
+    # How users arrive in a level. "ramp": user k of c starts after k * ramp_s / c seconds, as
+    # people do; "burst": all start at the same instant (the worst case, measured apart). The
+    # CLI defaults to a 5 s ramp; the library to no delay.
+    arrival: str = "burst"
+    ramp_s: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.arrival not in ("ramp", "burst"):
+            raise ValueError(f"arrival must be 'ramp' or 'burst', got {self.arrival!r}")
 
     def requests_for(self, c: int) -> int:
         return max(self.requests_min, self.requests_per_slot * c)
+
+    def start_delays(self, c: int) -> list[float]:
+        if self.arrival == "burst":
+            return [0.0] * c
+        return [k * self.ramp_s / c for k in range(c)]
 
 
 async def run_level(
@@ -59,7 +73,9 @@ async def run_level(
         queue.put_nowait(i)
     results: list[RequestResult | None] = [None] * n_requests
 
-    async def worker() -> None:
+    async def worker(delay: float) -> None:
+        if delay:
+            await asyncio.sleep(delay)
         while True:
             try:
                 i = queue.get_nowait()
@@ -72,7 +88,8 @@ async def run_level(
             )
 
     t0 = time.perf_counter()
-    await asyncio.gather(*(worker() for _ in range(min(concurrency, n_requests))))
+    workers = min(concurrency, n_requests)
+    await asyncio.gather(*(worker(d) for d in params.start_delays(concurrency)[:workers]))
     wall = time.perf_counter() - t0
     return [r for r in results if r is not None], wall
 
@@ -182,7 +199,7 @@ def host_info() -> dict[str, Any]:
 def build_run_file(target: Target, prompts: list[dict], params: BenchParams,
                    body: dict[str, Any], started_at: datetime, repo: Path,
                    repeat: int = 1) -> dict[str, Any]:
-    suffix = f"_r{repeat}" if params.repeats > 1 else ""
+    suffix = ("_burst" if params.arrival == "burst" else "") + (f"_r{repeat}" if params.repeats > 1 else "")
     return {
         "schema": 1,
         "llmbench_version": __version__,
@@ -202,6 +219,8 @@ def build_run_file(target: Target, prompts: list[dict], params: BenchParams,
             "prompt_set_sha256": prompt_set_sha256(prompts),
             "repeat": repeat,
             "repeats": params.repeats,
+            "arrival": params.arrival,
+            "ramp_s": params.ramp_s if params.arrival == "ramp" else 0.0,
         },
         **body,
     }

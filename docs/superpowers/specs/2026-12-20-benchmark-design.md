@@ -42,6 +42,8 @@ Already built (M1 first runs, `llmbench`): TTFT, TPOT, inter-token latency, outp
 
 **Capacity** of a setup is the largest tested concurrency that meets the SLO in every repeat. Concurrency sweep: 1, 2, 4, 8, 12, 16, 24, 32 (then higher on cloud GPUs). Each level is run 3 times; tables show the median of the repeats and their range.
 
+**How users arrive** (decided by the author on 2026-12-21, after M1 T5): in the main runs a level's users start spread evenly over 5 seconds (`--arrival ramp --ramp-s 5`), as people do; then each runs closed-loop. Capacity comes from these runs. All users starting at the same instant (`--arrival burst`) is measured apart, as the worst case, and reported in its own rows labelled "(burst)": in the first runs that burst alone decided TTFT p95 at 32 users. The ramp counts in a level's wall time, so total throughput at high concurrency is slightly understated.
+
 **Energy (laptop):** GPU power draw sampled with `nvidia-smi` during each level gives joules per output token; with an electricity price this enters the local cost. Clocks and temperature are recorded too, to catch thermal throttling on a laptop.
 
 **Cost per 1M output tokens:**

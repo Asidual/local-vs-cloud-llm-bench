@@ -41,7 +41,7 @@ def run(repeat, repeats, levels, *, sha="abc", name="t", cpu="cpu", server_cmd="
 
 
 def test_params_repeat_fields_and_run_id(tmp_path: Path):
-    params = BenchParams(concurrency=[1], repeats=3)
+    params = BenchParams(concurrency=[1], repeats=3, arrival="ramp", ramp_s=5.0)
     started = datetime(2026, 12, 21, 10, 0, 0, tzinfo=timezone.utc)
     rf = build_run_file(TARGET, default_prompts(), params, {"levels": []}, started, tmp_path, repeat=2)
     assert rf["params"]["repeat"] == 2 and rf["params"]["repeats"] == 3
@@ -50,7 +50,8 @@ def test_params_repeat_fields_and_run_id(tmp_path: Path):
 
 def test_single_run_keeps_its_old_run_id(tmp_path: Path):
     started = datetime(2026, 12, 21, 10, 0, 0, tzinfo=timezone.utc)
-    rf = build_run_file(TARGET, default_prompts(), BenchParams(concurrency=[1]), {"levels": []}, started, tmp_path)
+    params = BenchParams(concurrency=[1], arrival="ramp", ramp_s=5.0)
+    rf = build_run_file(TARGET, default_prompts(), params, {"levels": []}, started, tmp_path)
     assert rf["run_id"] == "20261221T100000Z_t"
     assert rf["params"]["repeat"] == 1 and rf["params"]["repeats"] == 1
 
