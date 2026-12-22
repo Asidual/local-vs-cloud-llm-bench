@@ -60,7 +60,7 @@ uv sync
 uv run pytest -q                       # unit tests, no GPU needed
 uv run llmbench fetch                  # ~14 GB: llama.cpp CUDA build and two GGUF files, sha256-checked
 Copy-Item targets.example.toml targets.toml
-bin\llama-server.exe -m models\Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 -fa on -ctk q8_0 -ctv q8_0 --port 8080
+bin\llama-server.exe -m models\Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 --kv-unified -fa on -ctk q8_0 -ctv q8_0 --port 8080
 uv run llmbench run --target llamacpp-q4km     # in a second terminal
 ```
 

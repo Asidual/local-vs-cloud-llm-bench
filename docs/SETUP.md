@@ -36,7 +36,7 @@ Copy-Item targets.example.toml targets.toml
 One quantization at a time; the exact command of each target is its `server_cmd` in `targets.toml`.
 
 ```powershell
-bin\llama-server.exe -m models\Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 -fa on -ctk q8_0 -ctv q8_0 --port 8080
+bin\llama-server.exe -m models\Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 --kv-unified -fa on -ctk q8_0 -ctv q8_0 --port 8080
 ```
 
 In a second terminal:
@@ -46,7 +46,9 @@ uv run llmbench check --target llamacpp-q4km
 uv run llmbench run --target llamacpp-q4km
 ```
 
-Context budget: llama-server splits `-c` across `--parallel` slots. The longest prompt is about 1,000 tokens plus 256 output, so each slot gets 2,048. The KV cache in `q8_0` (needs flash attention, `-fa on`) keeps 32 slots near 4.5 GiB next to the 4.6 GiB of Q4_K_M weights. Q8_0 weights leave room for 16 slots only (`-c 32768 --parallel 16`, run with `--concurrency 1,8,16`).
+Context budget: llama-server splits `-c` across `--parallel` slots. The longest prompt is about 1,000 tokens plus 256 output, so each slot gets 2,048. The KV cache in `q8_0` (needs flash attention, `-fa on`) keeps 32 slots near 4.5 GiB next to the 4.6 GiB of Q4_K_M weights. Q8_0 weights leave room for 16 slots only (`-c 32768 --parallel 16`, run with `--concurrency 1,2,4,8,12,16`).
+
+Keep `--kv-unified`: the slots then share one KV cache. With separate caches (what build b13548 does when `--parallel` is set and the flag is left out), decoding two users on a server whose 32 slots had all been used took about twice as long per token as on a fresh server (18.9 to 38.7 ms), as if their requests were not batched.
 
 ## 5. Ollama
 

@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Done
 
@@ -17,7 +17,7 @@ _Last updated: 2026-12-21_
 ## In progress
 
 - How users arrive (author's decision, 2026-12-21): main runs start a level's users over a 5 s ramp (`run --arrival ramp --ramp-s 5`, the default) and give the capacity; the burst (`--arrival burst`, all at once) is measured apart and shown in rows labelled "(burst)".
-- M1 T6: the runs (3 repeats × the sweep, three setups, ramp and burst, about 3–4 hours on the laptop) and the M1 report.
+- M1 T6: the runs (3 repeats × the sweep, three setups, ramp and burst) and the M1 report. Ollama is measured. The first llama.cpp runs are discarded: without `--kv-unified` the server slows down at partial load once every slot has been used (`docs/SETUP.md`); Q4_K_M and Q8_0 are measured again with the flag, each block starting from a cooled GPU.
 
 ## Next
 
@@ -33,4 +33,5 @@ _Last updated: 2026-12-21_
 ## Known issues
 
 - Ollama's one-user TTFT tail is one 5.4 s stall in one run, cause unknown; the repeats will show whether it recurs.
-- Q8_0's per-user speed is higher at 16 users than at 8 in the single run; probably noise, to confirm with repeats.
+- Ollama shows the same slowdown at partial load as llama.cpp without `--kv-unified`; whether it has the same cause is not tested.
+- The laptop throttles: 87–89 °C under load, and after hours of runs the same level can be 2–3 times slower.
