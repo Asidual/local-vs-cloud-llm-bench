@@ -1,0 +1,66 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 680 380' width='680' height='380' role='img' aria-label="Time to first token, p95" data-y-max='1250' font-family='system-ui, -apple-system, Segoe UI, sans-serif'>
+<title>Time to first token, p95</title>
+<rect width='680' height='380' fill='#ffffff'/>
+<text x='64.0' y='24' font-size='15' font-weight='600' fill='#191919'>Time to first token, p95</text>
+<rect x='64.0' y='38' width='12' height='12' rx='3' fill='#257de0'/>
+<text x='82.0' y='48' font-size='12' fill='#666666'>ollama-q4km</text>
+<rect x='173.2' y='38' width='12' height='12' rx='3' fill='#f47230'/>
+<text x='191.2' y='48' font-size='12' fill='#666666'>llamacpp-q4km</text>
+<rect x='296.8' y='38' width='12' height='12' rx='3' fill='#00b894'/>
+<text x='314.8' y='48' font-size='12' fill='#666666'>llamacpp-q8</text>
+<line x1='406.0' x2='428.0' y1='44' y2='44' stroke='#666666' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='434.0' y='48' font-size='12' fill='#666666'>SLO: at most 1,000 ms</text>
+<line x1='64.0' x2='560.0' y1='320.00' y2='320.00' stroke='#e6e6e6' stroke-width='1'/>
+<text x='56.0' y='324.00' font-size='11' fill='#666666' text-anchor='end'>0</text>
+<line x1='64.0' x2='560.0' y1='270.40' y2='270.40' stroke='#e6e6e6' stroke-width='1'/>
+<text x='56.0' y='274.40' font-size='11' fill='#666666' text-anchor='end'>250</text>
+<line x1='64.0' x2='560.0' y1='220.80' y2='220.80' stroke='#e6e6e6' stroke-width='1'/>
+<text x='56.0' y='224.80' font-size='11' fill='#666666' text-anchor='end'>500</text>
+<line x1='64.0' x2='560.0' y1='171.20' y2='171.20' stroke='#e6e6e6' stroke-width='1'/>
+<text x='56.0' y='175.20' font-size='11' fill='#666666' text-anchor='end'>750</text>
+<line x1='64.0' x2='560.0' y1='121.60' y2='121.60' stroke='#e6e6e6' stroke-width='1'/>
+<text x='56.0' y='125.60' font-size='11' fill='#666666' text-anchor='end'>1,000</text>
+<line x1='64.0' x2='560.0' y1='72.00' y2='72.00' stroke='#e6e6e6' stroke-width='1'/>
+<text x='56.0' y='76.00' font-size='11' fill='#666666' text-anchor='end'>1,250</text>
+<text x='64.00' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>1</text>
+<text x='163.20' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>2</text>
+<text x='262.40' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>4</text>
+<text x='361.60' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>8</text>
+<text x='419.63' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>12</text>
+<text x='460.80' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>16</text>
+<text x='518.83' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>24</text>
+<text x='560.00' y='338.0' font-size='11' fill='#666666' text-anchor='middle'>32</text>
+<text x='312.0' y='360.0' font-size='12' fill='#666666' text-anchor='middle'>Users at once (concurrent requests)</text>
+<text transform='translate(16 196.0) rotate(-90)' font-size='12' fill='#666666' text-anchor='middle'>ms</text>
+<line x1='64.0' x2='560.0' y1='121.60' y2='121.60' stroke='#666666' stroke-width='1.5' stroke-dasharray='6 4' data-slo='1000'/>
+<polygon points='64.00,270.94 163.20,285.70 262.40,278.79 361.60,263.88 419.63,240.87 460.80,230.84 518.83,231.03 560.00,253.16 560.00,262.75 518.83,249.44 460.80,271.42 419.63,280.26 361.60,268.11 262.40,282.86 163.20,300.16 64.00,301.19' fill='#257de0' fill-opacity='0.18' data-band="ollama-q4km"/>
+<polygon points='64.00,276.95 163.20,300.09 262.40,296.28 361.60,298.15 419.63,296.59 460.80,284.50 518.83,287.60 560.00,272.88 560.00,276.87 518.83,292.21 460.80,295.76 419.63,300.31 361.60,303.78 262.40,305.21 163.20,305.62 64.00,305.88' fill='#f47230' fill-opacity='0.18' data-band="llamacpp-q4km"/>
+<polygon points='64.00,282.96 163.20,301.23 262.40,298.40 361.60,294.64 419.63,292.62 460.80,276.88 460.80,293.09 419.63,297.66 361.60,299.18 262.40,301.32 163.20,301.56 64.00,307.09' fill='#00b894' fill-opacity='0.18' data-band="llamacpp-q8"/>
+<polyline points='64.00,300.92 163.20,293.30 262.40,282.03 361.60,267.50 419.63,251.94 460.80,239.03 518.83,234.62 560.00,254.67' fill='none' stroke='#257de0' stroke-width='2' stroke-linejoin='round' data-series="ollama-q4km"/>
+<circle cx='64.00' cy='300.92' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 1 users: 96.2 (range 94.8–247)</title></circle>
+<circle cx='163.20' cy='293.30' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 2 users: 135 (range 100–173)</title></circle>
+<circle cx='262.40' cy='282.03' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 4 users: 191 (range 187–208)</title></circle>
+<circle cx='361.60' cy='267.50' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 8 users: 265 (range 262–283)</title></circle>
+<circle cx='419.63' cy='251.94' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 12 users: 343 (range 200–399)</title></circle>
+<circle cx='460.80' cy='239.03' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 16 users: 408 (range 245–449)</title></circle>
+<circle cx='518.83' cy='234.62' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 24 users: 430 (range 356–448)</title></circle>
+<circle cx='560.00' cy='254.67' r='4' fill='#257de0' stroke='#ffffff' stroke-width='2'><title>ollama-q4km, 32 users: 329 (range 289–337)</title></circle>
+<polyline points='64.00,300.96 163.20,305.09 262.40,304.38 361.60,303.52 419.63,299.50 460.80,295.71 518.83,288.26 560.00,275.80' fill='none' stroke='#f47230' stroke-width='2' stroke-linejoin='round' data-series="llamacpp-q4km"/>
+<circle cx='64.00' cy='300.96' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 1 users: 96 (range 71.2–217)</title></circle>
+<circle cx='163.20' cy='305.09' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 2 users: 75.2 (range 72.5–100)</title></circle>
+<circle cx='262.40' cy='304.38' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 4 users: 78.7 (range 74.6–120)</title></circle>
+<circle cx='361.60' cy='303.52' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 8 users: 83 (range 81.8–110)</title></circle>
+<circle cx='419.63' cy='299.50' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 12 users: 103 (range 99.2–118)</title></circle>
+<circle cx='460.80' cy='295.71' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 16 users: 122 (range 122–179)</title></circle>
+<circle cx='518.83' cy='288.26' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 24 users: 160 (range 140–163)</title></circle>
+<circle cx='560.00' cy='275.80' r='4' fill='#f47230' stroke='#ffffff' stroke-width='2'><title>llamacpp-q4km, 32 users: 223 (range 217–238)</title></circle>
+<polyline points='64.00,305.70 163.20,301.45 262.40,300.18 361.60,298.26 419.63,296.57 460.80,286.72' fill='none' stroke='#00b894' stroke-width='2' stroke-linejoin='round' data-series="llamacpp-q8"/>
+<circle cx='64.00' cy='305.70' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'><title>llamacpp-q8, 1 users: 72.1 (range 65.1–187)</title></circle>
+<circle cx='163.20' cy='301.45' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'><title>llamacpp-q8, 2 users: 93.5 (range 92.9–94.6)</title></circle>
+<circle cx='262.40' cy='300.18' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'><title>llamacpp-q8, 4 users: 99.9 (range 94.2–109)</title></circle>
+<circle cx='361.60' cy='298.26' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'><title>llamacpp-q8, 8 users: 110 (range 105–128)</title></circle>
+<circle cx='419.63' cy='296.57' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'><title>llamacpp-q8, 12 users: 118 (range 113–138)</title></circle>
+<circle cx='460.80' cy='286.72' r='4' fill='#00b894' stroke='#ffffff' stroke-width='2'><title>llamacpp-q8, 16 users: 168 (range 136–217)</title></circle>
+<text x='570.00' y='258.67' font-size='12' fill='#191919'>ollama-q4km</text>
+<text x='570.00' y='279.80' font-size='12' fill='#191919'>llamacpp-q4km</text>
+</svg>
