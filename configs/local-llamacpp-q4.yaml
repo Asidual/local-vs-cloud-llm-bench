@@ -1,0 +1,31 @@
+id: local-llamacpp-q4
+placement: local
+engine: llamacpp
+base_url: http://127.0.0.1:8081/v1
+model: qwen3.5-9b-q4_k_m
+model_file: models/qwen3.5-9b/Qwen3.5-9B-Q4_K_M.gguf
+launch:
+  - bin/llama.cpp/b12924-vulkan/llama-server.exe
+  - -m
+  - models/qwen3.5-9b/Qwen3.5-9B-Q4_K_M.gguf
+  - -ngl
+  - "99"
+  - -np
+  - "32"
+  - -c
+  - "98304"
+  - --host
+  - 127.0.0.1
+  - --port
+  - "8081"
+health_url: http://127.0.0.1:8081/health
+extra_body:
+  chat_template_kwargs:
+    enable_thinking: false
+  cache_prompt: false
+perf_extra_body:
+  ignore_eos: true
+memory_sampler: windows_gpu
+version_cmd:
+  - bin/llama.cpp/b12924-vulkan/llama-server.exe
+  - --version

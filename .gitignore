@@ -1,0 +1,15 @@
+# Local binaries and model weights (logged in docs/inventory.md, never committed)
+bin/
+models/
+
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Benchmark data and interrupted runs
+data/
+results/**/_incomplete*

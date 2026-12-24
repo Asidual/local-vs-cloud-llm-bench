@@ -1,0 +1,1 @@
+FROM ../../models/qwen3.5-9b/Qwen3.5-9B-Q4_K_M.gguf

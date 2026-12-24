@@ -1,0 +1,39 @@
+# GPU use depends on the installed Ollama build having a Vulkan backend (lib/ollama/vulkan next to ggml.dll).
+# Ollama 0.40.16 on dev-apu had none (only CPU ggml-cpu-*.dll and cuda_v12/); engine.log said
+# `inference compute id=cpu` (bundled llama.cpp build 6c01da627), so its numbers were CPU numbers and the
+# GPU memory delta was ~0. Before publishing any number from this config, check that engine.log shows a
+# Vulkan device on the `inference compute` line and that the run's memory.json shows GPU memory growth.
+id: local-ollama-q4
+placement: local
+engine: ollama
+base_url: http://127.0.0.1:11500/v1
+model: bench-qwen3.5-9b-q4
+# Same GGUF as local-llamacpp-q4, imported with scripts/local/ollama-import.ps1.
+# A dedicated server on port 11500, separate from the Ollama tray app on 11434. Quit the tray app before
+# measuring so it does not compete with this server for memory, CPU and GPU.
+launch:
+  - ollama
+  - serve
+launch_env:
+  OLLAMA_HOST: "127.0.0.1:11500"
+  OLLAMA_NUM_PARALLEL: "32"
+  OLLAMA_CONTEXT_LENGTH: "3072"
+  OLLAMA_KEEP_ALIVE: "-1"
+health_url: http://127.0.0.1:11500/api/version
+# Verified 2026-12-02 on Ollama 0.40.16 (see .superpowers/sdd/.../task-8-report.md):
+# - Thinking is ON by default and leaks into `reasoning`; `think: false` and chat_template_kwargs.enable_thinking
+#   are ignored on /v1/chat/completions. `reasoning_effort: "none"` is what disables it.
+# - Output length cannot be forced (ignore_eos, min_tokens, options.* are all ignored: a short answer stops at
+#   its natural EOS), so perf_extra_body stays empty: Ollama perf runs use natural output length.
+# - Ollama: prefix cache cannot be disabled; the unique request id defeats it except for the shared system
+#   prompt prefix. No request option or env var exists for it (docs.ollama.com/faq lists only
+#   OLLAMA_KV_CACHE_TYPE, which is KV quantization; /v1 compatibility lists no cache_prompt), and the probes
+#   showed usage.prompt_tokens_details.cached_tokens > 0 on repeated prompts. Compare TTFT against llama.cpp
+#   (cache_prompt: false) with this in mind.
+extra_body:
+  reasoning_effort: none
+perf_extra_body: {}
+memory_sampler: windows_gpu
+version_cmd:
+  - ollama
+  - --version
