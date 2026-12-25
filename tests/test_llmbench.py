@@ -239,7 +239,7 @@ def test_run_target_and_report(tmp_path: Path):
     assert [lv["summary"]["concurrency"] for lv in run["levels"]] == [1, 2]
     json.dumps(run)  # serialisable
     text = render([run])
-    assert text.count("\n| fake |") == 2
+    assert text.count("\n| fake (burst) |") == 2  # library default: all users start at once
 
 
 def test_run_target_fails_fast_when_warmup_fails():

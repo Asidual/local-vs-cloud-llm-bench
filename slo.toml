@@ -1,0 +1,6 @@
+# Chat SLO used by `llmbench capacity` (design spec, section 3). Draft: awaiting the author's OK.
+# A level passes only if every repeat meets all three conditions.
+
+ttft_p95_ms = 1000   # first token within 1 s for 95 % of requests
+tpot_p50_ms = 100    # typical user gets at least 10 tokens/s after the first (reading is 5-8)
+max_errors = 0       # no failed request

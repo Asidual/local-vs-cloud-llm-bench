@@ -40,9 +40,24 @@ class BenchParams:
     seed: int | None = 0
     warmup: int = 2
     timeout_s: float = 600.0
+    repeats: int = 1
+    # How users arrive in a level. "ramp": user k of c starts after k * ramp_s / c seconds, as
+    # people do; "burst": all start at the same instant (the worst case, measured apart). The
+    # CLI defaults to a 5 s ramp; the library to no delay.
+    arrival: str = "burst"
+    ramp_s: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.arrival not in ("ramp", "burst"):
+            raise ValueError(f"arrival must be 'ramp' or 'burst', got {self.arrival!r}")
 
     def requests_for(self, c: int) -> int:
         return max(self.requests_min, self.requests_per_slot * c)
+
+    def start_delays(self, c: int) -> list[float]:
+        if self.arrival == "burst":
+            return [0.0] * c
+        return [k * self.ramp_s / c for k in range(c)]
 
 
 async def run_level(
@@ -58,7 +73,9 @@ async def run_level(
         queue.put_nowait(i)
     results: list[RequestResult | None] = [None] * n_requests
 
-    async def worker() -> None:
+    async def worker(delay: float) -> None:
+        if delay:
+            await asyncio.sleep(delay)
         while True:
             try:
                 i = queue.get_nowait()
@@ -71,9 +88,18 @@ async def run_level(
             )
 
     t0 = time.perf_counter()
-    await asyncio.gather(*(worker() for _ in range(min(concurrency, n_requests))))
+    workers = min(concurrency, n_requests)
+    await asyncio.gather(*(worker(d) for d in params.start_delays(concurrency)[:workers]))
     wall = time.perf_counter() - t0
     return [r for r in results if r is not None], wall
+
+
+def energy_per_token(summary: dict[str, Any]) -> float | None:
+    """GPU joules per output token over a level; None without power readings or tokens."""
+    energy, tokens = summary.get("gpu_energy_j"), summary.get("output_tokens")
+    if energy is None or not tokens:
+        return None
+    return round(energy / tokens, 4)
 
 
 async def run_target(
@@ -103,6 +129,7 @@ async def run_target(
             with sampler_factory() as sampler:
                 results, wall = await run_level(client, target, prompts, c, n, params)
             summary = summarize(results, c, wall) | sampler.result()
+            summary["gpu_j_per_output_token"] = energy_per_token(summary)
             log(
                 f"[{target.name}] c={c}: TTFT p50 {summary['ttft_ms']['p50']} ms, "
                 f"TPOT p50 {summary['tpot_ms']['p50']} ms, "
@@ -170,11 +197,13 @@ def host_info() -> dict[str, Any]:
 
 
 def build_run_file(target: Target, prompts: list[dict], params: BenchParams,
-                   body: dict[str, Any], started_at: datetime, repo: Path) -> dict[str, Any]:
+                   body: dict[str, Any], started_at: datetime, repo: Path,
+                   repeat: int = 1) -> dict[str, Any]:
+    suffix = ("_burst" if params.arrival == "burst" else "") + (f"_r{repeat}" if params.repeats > 1 else "")
     return {
         "schema": 1,
         "llmbench_version": __version__,
-        "run_id": f"{started_at:%Y%m%dT%H%M%SZ}_{target.name}",
+        "run_id": f"{started_at:%Y%m%dT%H%M%SZ}_{target.name}{suffix}",
         "started_at": started_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "git": _git_state(repo),
         "host": host_info(),
@@ -188,6 +217,10 @@ def build_run_file(target: Target, prompts: list[dict], params: BenchParams,
             "warmup": params.warmup,
             "prompt_count": len(prompts),
             "prompt_set_sha256": prompt_set_sha256(prompts),
+            "repeat": repeat,
+            "repeats": params.repeats,
+            "arrival": params.arrival,
+            "ramp_s": params.ramp_s if params.arrival == "ramp" else 0.0,
         },
         **body,
     }

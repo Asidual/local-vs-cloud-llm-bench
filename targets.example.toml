@@ -7,6 +7,8 @@
 # Context budget: llama-server splits -c across --parallel slots. The longest prompt is
 # ~1,000 tokens + 256 output, so 32 slots x 2,048 = 65,536. KV cache in q8_0 (needs flash
 # attention) keeps it near 4.5 GiB for this model, which fits next to Q4_K_M in 12 GB.
+# --kv-unified makes the slots share that context: without it, build b13548 loses about half
+# its decode speed at partial load once every slot has been used (docs/SETUP.md).
 
 [[target]]
 name = "llamacpp-q4km"
@@ -14,7 +16,7 @@ runtime = "llama.cpp"
 quant = "Q4_K_M"
 base_url = "http://127.0.0.1:8080/v1"
 model = "llama-3.1-8b-instruct-q4km"
-server_cmd = "llama-server -m models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 -fa on -ctk q8_0 -ctv q8_0 --port 8080"
+server_cmd = "llama-server -m models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf --alias llama-3.1-8b-instruct-q4km -ngl 99 -c 65536 --parallel 32 --kv-unified -fa on -ctk q8_0 -ctv q8_0 --port 8080"
 
 [[target]]
 name = "llamacpp-q8"
@@ -22,7 +24,7 @@ runtime = "llama.cpp"
 quant = "Q8_0"
 base_url = "http://127.0.0.1:8080/v1"
 model = "llama-3.1-8b-instruct-q8"
-server_cmd = "llama-server -m models/Meta-Llama-3.1-8B-Instruct-Q8_0.gguf --alias llama-3.1-8b-instruct-q8 -ngl 99 -c 32768 --parallel 16 -fa on -ctk q8_0 -ctv q8_0 --port 8080"
+server_cmd = "llama-server -m models/Meta-Llama-3.1-8B-Instruct-Q8_0.gguf --alias llama-3.1-8b-instruct-q8 -ngl 99 -c 32768 --parallel 16 --kv-unified -fa on -ctk q8_0 -ctv q8_0 --port 8080"
 notes = "Q8_0 weights (~8 GiB) leave room for 16 slots only: run with --concurrency 1,8,16."
 
 [[target]]

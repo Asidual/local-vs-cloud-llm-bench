@@ -43,7 +43,9 @@ Already done (2026-12-20): `llmbench` client, metrics, run files and report; fir
 ### T6 Runs and report
 
 - Before: `llmbench fetch --check`, mains power, Windows power plan noted, other GPU programs closed, `git status` clean.
-- 3 repeats × the sweep for `llamacpp-q4km`, `llamacpp-q8` (to 16, its slot limit), `ollama-q4km`.
+- 3 repeats × the sweep for `llamacpp-q4km`, `llamacpp-q8` (to 16, its slot limit), `ollama-q4km`, with users arriving over a 5 s ramp (the CLI default); capacity comes from these.
+- The burst case apart: 3 repeats × the sweep with `--arrival burst` for the same three setups, reported in its own rows.
+- Changed on 2026-12-22: llama.cpp runs with `--kv-unified` (without it the server slows down at partial load once every slot has been used), and each block of runs starts with the GPU at 55 °C or less.
 - `results/2026-12-m1-rtx-a3000/report.md`, written by hand around the generated tables: setup, method, capacity table, the charts, a three-line reading, limits. Run files committed under `runs/` (the first single runs are kept, labelled as superseded).
 - README: the laptop's capacity as the first row of the headline table; `docs/STATUS.md` updated.
 
